@@ -18,14 +18,14 @@ def _save(data):
     )
 
 
-def save_gift(recipient: str, photos: list, viewer_id: str | None = None):
+def save_gift(recipient: str, items: list, viewer_id: str | None = None):
     """
     recipient — метка набора ('forB' / 'forC')
-    photos — список {"file_id": ..., "caption": ...}
+    items — список словарей вида {"type": "photo"/"video", "file_id": ..., "caption": ...}
     viewer_id — Telegram ID того, кому можно смотреть (если None — пока никому)
     """
     data = _load()
-    data[recipient] = {"photos": photos, "viewer_id": viewer_id}
+    data[recipient] = {"items": items, "viewer_id": viewer_id}
     _save(data)
 
 
