@@ -26,25 +26,21 @@ async def api_gift(
     init_data: str = Query(...),
     recipient: str = Query(...),
 ):
-    # 1. Проверяем подпись initData
     try:
         validate(init_data, BOT_TOKEN)
-parsed = parse(init_data)
+        parsed = parse(init_data)
         user_id = str(parsed["user"]["id"])
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid initData")
 
-    # 2. Достаём набор
     gift = get_gift(recipient)
     if not gift:
         raise HTTPException(status_code=404, detail="No gift")
 
-    # 3. Проверяем, что viewer_id совпадает (если задан)
     viewer_id = gift.get("viewer_id")
     if viewer_id and viewer_id != user_id:
         raise HTTPException(status_code=403, detail="Not for you")
 
-    # 4. Преобразуем file_id в URL через Telegram API
     photos = []
     for p in gift["photos"]:
         try:
