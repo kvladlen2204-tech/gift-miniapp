@@ -19,7 +19,8 @@
   }
   .screen.active { display: flex; }
 
-  .screen img {
+  .screen img,
+  .screen video {
     max-width: 100%;
     max-height: 60vh;
     border-radius: 12px;
@@ -88,36 +89,46 @@
         document.body.innerHTML = `<div class="error">${data.detail || "Ошибка"}</div>`;
         return;
       }
-      buildScreens(data.photos);
+      buildScreens(data.items);
     })
     .catch(e => {
       document.body.innerHTML = `<div class="error">Не удалось загрузить: ${e.message}</div>`;
     });
 
-  function buildScreens(photos) {
+  function buildScreens(items) {
     const container = document.getElementById("screens");
 
-    photos.forEach((p, i) => {
+    items.forEach((item, i) => {
       const screen = document.createElement("div");
       screen.className = "screen" + (i === 0 ? " active" : "");
 
-      const img = document.createElement("img");
-      img.src = p.url;
+      let media;
+      if (item.type === "video") {
+        media = document.createElement("video");
+        media.src = item.url;
+        media.controls = true;
+        media.playsInline = true;
+        media.autoplay = false;
+      } else {
+        media = document.createElement("img");
+        media.src = item.url;
+      }
 
       const caption = document.createElement("div");
       caption.className = "caption";
 
       const btn = document.createElement("button");
       btn.className = "btn";
-      btn.textContent = i === photos.length - 1 ? "Готово ✨" : "Продолжить →";
+      btn.textContent = i === items.length - 1 ? "Готово ✨" : "Продолжить →";
       btn.onclick = () => goTo(i + 1);
 
-      screen.appendChild(img);
+      screen.appendChild(media);
       screen.appendChild(caption);
       screen.appendChild(btn);
       container.appendChild(screen);
 
-      screen.dataset.caption = p.caption || "";
+      screen.dataset.caption = item.caption || "";
+      screen.dataset.type = item.type || "photo";
     });
 
     typeCurrent(0);
@@ -138,6 +149,8 @@
 
     captionEl.innerHTML = "";
     btn.classList.remove("visible");
+
+    const isVideo = screen.dataset.type === "video";
 
     if (!text) {
       btn.classList.add("visible");
