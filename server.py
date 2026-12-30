@@ -41,16 +41,22 @@ async def api_gift(
     if viewer_id and viewer_id != user_id:
         raise HTTPException(status_code=403, detail="Not for you")
 
-    photos = []
-    for p in gift["photos"]:
+    items_out = []
+    for item in gift.get("items", []):
         try:
-            f = await bot.get_file(p["file_id"])
+            f = await bot.get_file(item["file_id"])
             url = f"https://api.telegram.org/file/bot{BOT_TOKEN}/{f.file_path}"
         except Exception:
             url = ""
-        photos.append({"url": url, "caption": p.get("caption", "")})
+        items_out.append(
+            {
+                "type": item.get("type", "photo"),
+                "url": url,
+                "caption": item.get("caption", ""),
+            }
+        )
 
-    return {"photos": photos, "viewer_id": user_id}
+    return {"items": items_out, "viewer_id": user_id}
 
 
 @app.get("/")
