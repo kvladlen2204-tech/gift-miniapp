@@ -2,7 +2,7 @@ import os
 from fastapi import FastAPI, Request, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from telegram_init_data import validate_init_data
+from telegram_init_data import validate, parse
 from dotenv import load_dotenv
 
 from bot import bot, dp
@@ -28,7 +28,8 @@ async def api_gift(
 ):
     # 1. Проверяем подпись initData
     try:
-        parsed = validate_init_data(init_data, BOT_TOKEN)
+        validate(init_data, BOT_TOKEN)
+parsed = parse(init_data)
         user_id = str(parsed["user"]["id"])
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid initData")
