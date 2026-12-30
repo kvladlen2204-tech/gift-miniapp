@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: sans-serif; background: #111; color: #fff; height: 100vh; overflow: hidden; }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    padding: 20px;
+    text-align: center;
+  }
+  .screen.active { display: flex; }
+
+  .screen img {
+    max-width: 100%;
+    max-height: 60vh;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    animation: fadeIn 0.5s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .caption {
+    margin-top: 16px;
+    font-size: 20px;
+    line-height: 1.4;
+    min-height: 2em;
+    white-space: pre-wrap;
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background: #fff;
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  .btn {
+    margin-top: 24px;
+    padding: 14px 32px;
+    font-size: 18px;
+    border: none;
+    border-radius: 12px;
+    background: #2ea6ff;
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .btn.visible { opacity: 1; pointer-events: auto; }
+
+  .error { color: #f88; margin-top: 40vh; }
+</style>
+</head>
+<body>
+
+<div id="screens"></div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+
+  const params = new URLSearchParams(window.location.search);
+  const recipient = tg.initDataUnsafe?.start_param || params.get("startapp") || "forB";
+
+  fetch(`/api/gift?init_data=${encodeURIComponent(tg.initData)}&recipient=${recipient}`)
+    .then(r => r.json().then(d => ({ ok: r.ok, data: d })))
+    .then(({ ok, data }) => {
+      if (!ok) {
+        document.body.innerHTML = `<div class="error">${data.detail || "Ошибка"}</div>`;
+        return;
+      }
+      buildScreens(data.photos);
+    })
+    .catch(e => {
+      document.body.innerHTML = `<div class="error">Не удалось загрузить: ${e.message}</div>`;
+    });
+
+  function buildScreens(photos) {
+    const container = document.getElementById("screens");
+
+    photos.forEach((p, i) => {
+      const screen = document.createElement("div");
+      screen.className = "screen" + (i === 0 ? " active" : "");
+
+      const img = document.createElement("img");
+      img.src = p.url;
+
+      const caption = document.createElement("div");
+      caption.className = "caption";
+
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.textContent = i === photos.length - 1 ? "Готово ✨" : "Продолжить →";
+      btn.onclick = () => goTo(i + 1);
+
+      screen.appendChild(img);
+      screen.appendChild(caption);
+      screen.appendChild(btn);
+      container.appendChild(screen);
+
+      screen.dataset.caption = p.caption || "";
+    });
+
+    typeCurrent(0);
+  }
+
+  const screens = () => document.querySelectorAll(".screen");
+
+  function typeCurrent(index) {
+    const all = screens();
+    if (index >= all.length) return;
+
+    all.forEach((s, i) => s.classList.toggle("active", i === index));
+
+    const screen = all[index];
+    const captionEl = screen.querySelector(".caption");
+    const btn = screen.querySelector(".btn");
+    const text = screen.dataset.caption || "";
+
+    captionEl.innerHTML = "";
+    btn.classList.remove("visible");
+
+    if (!text) {
+      btn.classList.add("visible");
+      return;
+    }
+
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    captionEl.appendChild(cursor);
+
+    let i = 0;
+    const speed = 35;
+
+    const timer = setInterval(() => {
+      if (i < text.length) {
+        cursor.insertAdjacentText("beforebegin", text[i]);
+        i++;
+      } else {
+        clearInterval(timer);
+        cursor.remove();
+        btn.classList.add("visible");
+      }
+    }, speed);
+  }
+
+  function goTo(index) {
+    typeCurrent(index);
+  }
+</script>
+</body>
+</html>
