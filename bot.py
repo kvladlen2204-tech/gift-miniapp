@@ -17,14 +17,13 @@ WEBAPP_URL = os.getenv("WEBAPP_URL", "")
 bot = Bot(BOT_TOKEN)
 dp = Dispatcher()
 
-# временное хранилище: user_id -> список фото
 pending: dict[int, list] = {}
 
 
 @dp.message(Command("start"))
 async def start(message: Message):
     await message.answer(
-        "Привет! Отправь мне фото с подписью. "
+        "Привет! Отправь мне фото или видео с подписью. "
         "Потом напиши /done и выбери, для кого этот набор.\n"
         "Команда /links — получить ссылки для друзей."
     )
@@ -35,13 +34,30 @@ async def on_photo(message: Message):
     uid = message.from_user.id
     pending.setdefault(uid, []).append(
         {
+            "type": "photo",
             "file_id": message.photo[-1].file_id,
             "caption": message.caption or "",
         }
     )
     await message.answer(
         f"Добавлено фото #{len(pending[uid])}. "
-        "Ещё фото или /done чтобы закончить."
+        "Ещё фото/видео или /done чтобы закончить."
+    )
+
+
+@dp.message(F.video)
+async def on_video(message: Message):
+    uid = message.from_user.id
+    pending.setdefault(uid, []).append(
+        {
+            "type": "video",
+            "file_id": message.video.file_id,
+            "caption": message.caption or "",
+        }
+    )
+    await message.answer(
+        f"Добавлено видео #{len(pending[uid])}. "
+        "Ещё фото/видео или /done чтобы закончить."
     )
 
 
@@ -49,7 +65,7 @@ async def on_photo(message: Message):
 async def done(message: Message):
     uid = message.from_user.id
     if uid not in pending or not pending[uid]:
-        await message.answer("Нет фото. Отправь хотя бы одно.")
+        await message.answer("Нет фото или видео. Отправь хотя бы одно.")
         return
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -64,8 +80,8 @@ async def done(message: Message):
 async def on_save(callback):
     recipient = callback.data.split(":")[1]
     uid = callback.from_user.id
-    photos = pending.pop(uid, [])
-    save_gift(recipient, photos)
+    items = pending.pop(uid, [])
+    save_gift(recipient, items)
     await callback.message.answer(
         f"Сохранено для {recipient}. Отправь /links чтобы получить ссылки."
     )
@@ -100,9 +116,7 @@ async def links(message: Message):
 
 @dp.message(Command("setviewer"))
 async def setviewer(message: Message):
-    """Команда для привязки Telegram ID к набору.
-    Использование: /setviewer forB 123456789
-    """
+    """Использование: /setviewer forB 123456789"""
     parts = message.text.split()
     if len(parts) != 3:
         await message.answer("Использование: /setviewer forB 123456789")
